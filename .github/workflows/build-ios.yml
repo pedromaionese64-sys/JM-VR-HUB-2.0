@@ -1,0 +1,35 @@
+name: Build iOS IPA
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-ios:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout do Projeto
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - name: Compilar Unity para Xcode
+        uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+        with:
+          targetPlatform: iOS
+          unityVersion: 6000.7.1f1
+
+      - name: Gerar arquivo .IPA (Sem assinatura)
+        run: |
+          cd build/iOS
+          xcodebuild -scheme Unity-iPhone -configuration Release -sdk iphoneos -archivePath build/Unity-iPhone.xcarchive archive CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO
+          mkdir -p Payload
+          cp -r build/Unity-iPhone.xcarchive/Products/Applications/*.app Payload/
+          zip -r PrototipoVR.ipa Payload
+
+      - name: Salvar IPA para Download
+        uses: actions/upload-artifact@v4
+        with:
+          name: PrototipoVR-iOS
+          path: build/iOS/PrototipoVR.ipa
