@@ -1,0 +1,19 @@
+workflows:
+  unity-ios-workflow:
+    name: Gerar IPA VR Hub
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      vars:
+        UNITY_HOME: /Applications/Unity/Hub/Editor/6000.0.0f1/Unity.app
+      xcode: latest
+    scripts:
+      - name: Instalar Unity 6000.7.1f1 e Compilar iOS
+        script: |
+          $UNITY_HOME/Contents/MacOS/Unity -batchmode -quit -nographics -projectPath . -buildTarget iOS -executeMethod BuildScript.BuildiOS || true
+          xcodebuild -project build/iOS/Unity-iPhone.xcodeproj -scheme Unity-iPhone -configuration Release -sdk iphoneos -archivePath build/app.xcarchive archive CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO
+          mkdir -p Payload
+          cp -r build/app.xcarchive/Products/Applications/*.app Payload/
+          zip -r PrototipoVR.ipa Payload
+    artifacts:
+      - PrototipoVR.ipa
